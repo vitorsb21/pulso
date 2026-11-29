@@ -39,5 +39,12 @@ cat > $APP/Contents/Info.plist <<'EOF'
 </plist>
 EOF
 
-codesign --force --sign - $APP
+# Assina com um certificado fixo, se houver um no Acesso às Chaves, para o macOS manter a
+# permissão de Acessibilidade entre versões. Sem ele, usa a assinatura provisória (ad-hoc).
+IDENTIDADE="${PULSO_SIGN_IDENTITY:-Pulso Local Signing}"
+if security find-certificate -c "$IDENTIDADE" >/dev/null 2>&1; then
+  codesign --force --sign "$IDENTIDADE" $APP
+else
+  codesign --force --sign - $APP
+fi
 echo "Pronto: $(pwd)/$APP"

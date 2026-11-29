@@ -15,7 +15,7 @@ Plus one handy extra: quit apps when you click the red X.</p>
 
 - **Menu bar readout:** CPU temperature, CPU usage and RAM usage in small labeled blocks, plus a battery icon that shows the percentage and changes color (green above 50%, yellow from 21% to 50%, red at 20% and below).
 - **Panel:** temperature cards for the CPU and battery, usage bars, memory pressure (Normal, Warning, Critical), battery state, cycle count and health, and system uptime.
-- **Quit apps with the red X:** when you close an app's last window, Pulso quits the app, like on Windows. Finder is never quit, and an app that is asking "Save changes?" stays open. This option is off by default and needs Accessibility permission.
+- **Quit apps with the red X:** when you close an app's last window, Pulso quits the app, like on Windows. Finder is never quit, and an app that is asking "Save changes?" stays open. It also works with apps that draw their own window buttons, like Steam. This option is off by default and needs Accessibility permission.
 - **Open at login.**
 
 Pulso doesn't record your screen, doesn't touch your audio, and doesn't connect to the internet.
@@ -43,6 +43,8 @@ cd pulso
 ./build.sh
 open Pulso.app
 ```
+
+If a code signing certificate named `Pulso Local Signing` is in your keychain, `build.sh` signs with it, so macOS keeps the Accessibility permission between builds. Otherwise it signs ad-hoc.
 
 The app icon is drawn in code: `swiftc Ferramentas/gerar-icone.swift -o /tmp/gerar && /tmp/gerar chip Recursos/Pulso.png`.
 
