@@ -1,5 +1,8 @@
 import SwiftUI
 
+/// Versão que está no Info.plist (definida no build.sh).
+let versaoDoApp = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+
 struct Painel: View {
     @EnvironmentObject var e: Estado
 
@@ -9,6 +12,10 @@ struct Painel: View {
             HStack(spacing: 6) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 22, height: 22)
                 Text("Pulso").font(.system(size: 15, weight: .bold))
+                Text("v\(versaoDoApp)")
+                    .font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                    .padding(.horizontal, 6).padding(.vertical, 1)
+                    .background(Capsule().fill(Color.primary.opacity(0.08)))
                 Spacer()
                 Label("Up \(tempoLigado())", systemImage: "clock")
                     .font(.caption2).foregroundStyle(.secondary)
