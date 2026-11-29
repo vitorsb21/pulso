@@ -1,0 +1,218 @@
+import SwiftUI
+
+struct Painel: View {
+    @EnvironmentObject var e: Estado
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            // Cabeçalho
+            HStack(spacing: 6) {
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 22, height: 22)
+                Text("Pulso").font(.system(size: 15, weight: .bold))
+                Spacer()
+                Label("Up \(tempoLigado())", systemImage: "clock")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+
+            // Temperaturas
+            Titulo("Temperatures")
+            HStack(spacing: 8) {
+                Cartao(icone: "cpu", nome: "CPU",
+                       valor: e.cpuTemp.map { "\(Int($0.rounded())) °C" } ?? "—",
+                       cor: corTemp(e.cpuTemp))
+                Cartao(icone: "battery.75", nome: "Battery",
+                       valor: e.bateriaTemp.map { "\(Int($0.rounded())) °C" } ?? "—",
+                       cor: .primary)
+            }
+
+            // Uso
+            Titulo("Usage")
+            VStack(spacing: 9) {
+                LinhaUso(icone: "cpu", nome: "CPU", valor: e.cpuUso / 100,
+                         texto: "\(Int(e.cpuUso.rounded()))%", cor: .blue)
+                LinhaUso(icone: "memorychip", nome: "RAM", valor: e.memoria.percentual / 100,
+                         texto: "\(Int(e.memoria.percentual.rounded()))%", cor: .purple)
+                if let b = e.bateria {
+                    LinhaUso(icone: b.carregando ? "bolt.fill" : "battery.100", nome: "Battery",
+                             valor: Double(b.nivel) / 100, texto: "\(b.nivel)%",
+                             cor: Color(nsColor: IconeBateria.cor(nivel: b.nivel, carregando: b.carregando)))
+                }
+            }
+            .padding(10)
+            .background(Fundo())
+
+            // Memória
+            Titulo("Memory")
+            HStack {
+                Text("Pressure").foregroundStyle(.secondary)
+                Etiqueta(pressao: e.pressao)
+                Spacer()
+                Text(String(format: "%.1f GB / %.0f GB", e.memoria.usadaGB, e.memoria.totalGB))
+                    .monospacedDigit()
+            }
+            .font(.callout)
+            .padding(10)
+            .background(Fundo())
+
+            // Bateria
+            if let b = e.bateria {
+                Titulo("Battery")
+                VStack(spacing: 6) {
+                    HStack {
+                        Text(b.carregando ? "Charging" : b.naTomada ? "Plugged in" : "On battery")
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Image(nsImage: IconeBateria.imagem(nivel: b.nivel, carregando: b.carregando, escala: 1.3))
+                    }
+                    if let m = b.minutosRestantes {
+                        LinhaInfo(nome: b.carregando ? "Until full" : "Remaining", valor: horas(m))
+                    }
+                    if let s = b.saude {
+                        LinhaInfo(nome: "Health", valor: "\(s)%" + (b.ciclos.map { " · \($0) cycles" } ?? ""))
+                    } else if let c = b.ciclos {
+                        LinhaInfo(nome: "Cycles", valor: "\(c)")
+                    }
+                }
+                .font(.callout)
+                .padding(10)
+                .background(Fundo())
+            }
+
+            // Ajustes
+            Titulo("Settings")
+            VStack(alignment: .leading, spacing: 8) {
+                Toggle(isOn: $e.fecharNoX) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Quit apps with the red X")
+                        Text("When an app's last window closes, the app quits. Finder is never quit.")
+                            .font(.caption).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                if e.fecharNoX && !e.permissaoAcessibilidade {
+                    Button("Grant Accessibility access…") { FecharNoX.pedirPermissao() }
+                        .controlSize(.small)
+                }
+                Divider()
+                Toggle("Open at login", isOn: Binding(
+                    get: { e.abrirComMac }, set: { e.alternarAbrirComMac($0) }))
+            }
+            .font(.callout)
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .padding(10)
+            .background(Fundo())
+
+            Button { NSApp.terminate(nil) } label: {
+                Label("Quit Pulso", systemImage: "power").frame(maxWidth: .infinity)
+            }
+            .controlSize(.large)
+        }
+        .padding(14)
+        .frame(width: 320)
+    }
+
+    private func corTemp(_ t: Double?) -> Color {
+        guard let t else { return .primary }
+        return t >= 85 ? .red : t >= 70 ? .orange : .primary
+    }
+
+    private func horas(_ m: Int) -> String { m >= 60 ? "\(m / 60) h \(m % 60) min" : "\(m) min" }
+}
+
+// MARK: - Peças
+
+struct Fundo: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(Color.primary.opacity(0.05))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.08)))
+    }
+}
+
+struct Titulo: View {
+    let texto: String
+    init(_ texto: String) { self.texto = texto }
+    var body: some View {
+        Text(texto).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            .padding(.bottom, -6)
+    }
+}
+
+/// Cartãozinho: ícone + nome pequenos em cima, número grande embaixo.
+struct Cartao: View {
+    let icone: String
+    let nome: String
+    let valor: String
+    let cor: Color
+
+    var body: some View {
+        VStack(spacing: 3) {
+            Label(nome, systemImage: icone)
+                .font(.caption2.weight(.medium)).foregroundStyle(.secondary)
+            Text(valor).font(.system(size: 18, weight: .bold)).monospacedDigit().foregroundStyle(cor)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 9)
+        .background(Fundo())
+    }
+}
+
+struct LinhaUso: View {
+    let icone: String
+    let nome: String
+    let valor: Double
+    let texto: String
+    let cor: Color
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Label(nome, systemImage: icone).frame(width: 82, alignment: .leading)
+            BarraFina(valor: valor, cor: cor)
+            Text(texto).monospacedDigit().fontWeight(.semibold).frame(width: 40, alignment: .trailing)
+        }
+        .font(.callout)
+    }
+}
+
+struct BarraFina: View {
+    let valor: Double
+    let cor: Color
+
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.1))
+                Capsule().fill(cor).frame(width: max(4, g.size.width * min(max(valor, 0), 1)))
+            }
+        }
+        .frame(height: 5)
+    }
+}
+
+struct Etiqueta: View {
+    let pressao: Int
+
+    var body: some View {
+        let (texto, cor): (String, Color) = pressao >= 4 ? ("Critical", .red) : pressao >= 2 ? ("Warning", .orange) : ("Normal", .green)
+        HStack(spacing: 4) {
+            Circle().fill(cor).frame(width: 6, height: 6)
+            Text(texto).font(.caption.weight(.semibold)).foregroundStyle(cor)
+        }
+        .padding(.horizontal, 8).padding(.vertical, 2)
+        .background(Capsule().fill(cor.opacity(0.15)))
+    }
+}
+
+struct LinhaInfo: View {
+    let nome: String
+    let valor: String
+    var body: some View {
+        HStack {
+            Text(nome).foregroundStyle(.secondary)
+            Spacer()
+            Text(valor).monospacedDigit()
+        }
+    }
+}

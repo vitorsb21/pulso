@@ -1,0 +1,57 @@
+<p align="center">
+  <img src="Recursos/Pulso.png" width="128" alt="Pulso icon">
+</p>
+
+<h1 align="center">Pulso</h1>
+
+<p align="center">A tiny menu bar monitor for Apple Silicon Macs: CPU temperature, CPU and RAM usage, and a colored battery icon.<br>
+Plus one handy extra: quit apps when you click the red X.</p>
+
+<p align="center">
+  <img src="docs/panel.png" width="320" alt="Pulso panel">
+</p>
+
+## Features
+
+- **Menu bar readout:** CPU temperature, CPU usage and RAM usage in small labeled blocks, plus a battery icon that shows the percentage and changes color (green above 50%, yellow from 21% to 50%, red at 20% and below).
+- **Panel:** temperature cards for the CPU and battery, usage bars, memory pressure (Normal, Warning, Critical), battery state, cycle count and health, and system uptime.
+- **Quit apps with the red X:** when you close an app's last window, Pulso quits the app, like on Windows. Finder is never quit, and an app that is asking "Save changes?" stays open. This option is off by default and needs Accessibility permission.
+- **Open at login.**
+
+Pulso doesn't record your screen, doesn't touch your audio, and doesn't connect to the internet.
+
+## Requirements
+
+- A Mac with Apple Silicon (M1 or later). The temperature sensors it reads only exist on Apple Silicon.
+- macOS 13 Ventura or later.
+
+## Install
+
+1. Download `Pulso.zip` from the [latest release](../../releases/latest) and unzip it.
+2. Move `Pulso.app` to your Applications folder.
+3. Pulso isn't signed with a paid Apple Developer ID, so macOS blocks it the first time. Open it once, click **Done**, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Pulso.
+
+To use **Quit apps with the red X**, turn it on in the panel, click **Grant Accessibility access…** and turn Pulso on in the list.
+
+## Build from source
+
+You only need Apple's Command Line Tools (`xcode-select --install`). No Xcode project.
+
+```bash
+git clone https://github.com/vitorsb21/pulso.git
+cd pulso
+./build.sh
+open Pulso.app
+```
+
+The app icon is drawn in code: `swiftc Ferramentas/gerar-icone.swift -o /tmp/gerar && /tmp/gerar chip Recursos/Pulso.png`.
+
+## How it works
+
+- Temperatures come from the Apple Silicon sensor hub (IOHIDEventSystem). That's a private macOS API, which is why Pulso can't be on the Mac App Store.
+- CPU usage comes from `host_processor_info`, memory from `host_statistics64` (the same formula as Activity Monitor), and the battery from IOKit power sources.
+- "Quit with the red X" watches for clicks on window close buttons through the Accessibility API, then quits the app if it has no windows left.
+
+## License
+
+[MIT](LICENSE)
