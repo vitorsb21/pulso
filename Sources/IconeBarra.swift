@@ -15,6 +15,14 @@ enum IconeBarra {
     private static let espacoEntre: CGFloat = 9     // entre um bloco e outro
     private static let altura: CGFloat = 22
 
+    /// Ajustes finos feitos à mão na página de ajuste (em pontos; x para a direita, y para cima).
+    struct Ajuste { var icone = CGVector.zero; var nome = CGVector.zero; var numero = CGVector.zero }
+    private static let ajustes: [String: Ajuste] = [
+        "TEMP": Ajuste(icone: CGVector(dx: 0.25, dy: 0.5), numero: CGVector(dx: -1.75, dy: 0.25)),
+        "CPU":  Ajuste(icone: CGVector(dx: 0.5, dy: 0.5),  numero: CGVector(dx: -4.25, dy: 0.25)),
+        "RAM":  Ajuste(icone: CGVector(dx: 1, dy: 0.5),    numero: CGVector(dx: -4.5, dy: 0.25)),
+    ]
+
     private static func linha(_ texto: String, _ fonte: NSFont, _ cor: NSColor) -> CTLine {
         CTLineCreateWithAttributedString(NSAttributedString(string: texto,
                                                             attributes: [.font: fonte, .foregroundColor: cor]))
@@ -55,24 +63,25 @@ enum IconeBarra {
             for (i, b) in blocos.enumerated() {
                 let m = medidas[i]
                 let centro = x + m.largura / 2
+                let aj = ajustes[b.nome] ?? Ajuste()
 
                 // Nome centralizado pelo desenho das letras
                 let lNome = linha(b.nome, fonteNome, corNome)
-                ctx.textPosition = CGPoint(x: centro - m.nome.midX, y: baseNome)
+                ctx.textPosition = CGPoint(x: centro - m.nome.midX + aj.nome.dx, y: baseNome + aj.nome.dy)
                 CTLineDraw(lNome, ctx)
 
                 // Ícone à esquerda do nome, alinhado no meio da altura das letras
                 if let s = simbolo(b.simbolo, cor: corNome) {
                     let inicioNome = centro - m.nome.width / 2
                     let meioLetras = baseNome + m.nome.midY
-                    s.draw(in: NSRect(x: inicioNome - espacoIcone - s.size.width,
-                                      y: meioLetras - s.size.height / 2,
+                    s.draw(in: NSRect(x: inicioNome - espacoIcone - s.size.width + aj.icone.dx,
+                                      y: meioLetras - s.size.height / 2 + aj.icone.dy,
                                       width: s.size.width, height: s.size.height))
                 }
 
                 // Número centralizado pelo desenho dos algarismos
                 let lValor = linha(b.valor, fonteValor, cor)
-                ctx.textPosition = CGPoint(x: centro - m.valor.midX, y: baseValor)
+                ctx.textPosition = CGPoint(x: centro - m.valor.midX + aj.numero.dx, y: baseValor + aj.numero.dy)
                 CTLineDraw(lValor, ctx)
 
                 x += m.largura + espacoEntre
