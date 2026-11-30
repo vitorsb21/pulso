@@ -7,7 +7,10 @@ import CoreText
 /// O nome fica centralizado exatamente sobre o número (pelo desenho real das letras), e o ícone
 /// fica pendurado à esquerda do nome, sem empurrá-lo para o lado.
 enum IconeBarra {
-    struct Bloco { let simbolo: String; let nome: String; let valor: String }
+    struct Bloco {
+        let simbolo: String; let nome: String; let valor: String
+        var cor: NSColor? = nil   // cor própria (ex.: o bloco GAME); nil = cor normal da barra
+    }
 
     private static let fonteNome = NSFont.systemFont(ofSize: 7.5, weight: .semibold)
     private static let fonteValor = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .bold)
@@ -66,12 +69,13 @@ enum IconeBarra {
                 let aj = ajustes[b.nome] ?? Ajuste()
 
                 // Nome centralizado pelo desenho das letras
-                let lNome = linha(b.nome, fonteNome, corNome)
+                let corN = b.cor ?? corNome
+                let lNome = linha(b.nome, fonteNome, corN)
                 ctx.textPosition = CGPoint(x: centro - m.nome.midX + aj.nome.dx, y: baseNome + aj.nome.dy)
                 CTLineDraw(lNome, ctx)
 
                 // Ícone à esquerda do nome, alinhado no meio da altura das letras
-                if let s = simbolo(b.simbolo, cor: corNome) {
+                if let s = simbolo(b.simbolo, cor: corN) {
                     let inicioNome = centro - m.nome.width / 2
                     let meioLetras = baseNome + m.nome.midY
                     s.draw(in: NSRect(x: inicioNome - espacoIcone - s.size.width + aj.icone.dx,
@@ -80,7 +84,7 @@ enum IconeBarra {
                 }
 
                 // Número centralizado pelo desenho dos algarismos
-                let lValor = linha(b.valor, fonteValor, cor)
+                let lValor = linha(b.valor, fonteValor, b.cor ?? cor)
                 ctx.textPosition = CGPoint(x: centro - m.valor.midX + aj.numero.dx, y: baseValor + aj.numero.dy)
                 CTLineDraw(lValor, ctx)
 

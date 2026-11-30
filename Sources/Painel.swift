@@ -48,6 +48,28 @@ struct Painel: View {
             .padding(10)
             .background(Fundo())
 
+            // Modo de Jogo
+            if e.jogoDesde != nil || e.ultimaPartida != nil {
+                Titulo("Game Mode")
+                VStack(spacing: 6) {
+                    if let inicio = e.jogoDesde {
+                        HStack {
+                            Label(e.sobrecarregado ? "Playing · system under heavy load" : "Playing",
+                                  systemImage: e.sobrecarregado ? "exclamationmark.triangle.fill" : "gamecontroller.fill")
+                                .foregroundStyle(e.sobrecarregado ? .red : .orange)
+                            Spacer()
+                            Text(textoCronometro(e.agora.timeIntervalSince(inicio)))
+                                .monospacedDigit().fontWeight(.semibold)
+                        }
+                    } else if let u = e.ultimaPartida {
+                        LinhaInfo(nome: "Last session", valor: textoCronometro(u))
+                    }
+                }
+                .font(.callout)
+                .padding(10)
+                .background(Fundo())
+            }
+
             // Memória
             Titulo("Memory")
             HStack {

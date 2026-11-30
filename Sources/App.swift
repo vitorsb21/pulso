@@ -46,6 +46,13 @@ final class Estado: ObservableObject {
     @Published var bateriaTemp: Double?
     @Published var pressao = 1
     @Published var discos: [Disco] = []
+    /// Quando o Modo de Jogo ligou (nil = desligado).
+    @Published var jogoDesde: Date?
+    /// Duração da última partida, para mostrar no painel depois que o jogo fecha.
+    @Published var ultimaPartida: TimeInterval? = {
+        let v = UserDefaults.standard.double(forKey: "ultimaPartida"); return v > 0 ? v : nil
+    }()
+    @Published var agora = Date()
     @Published var permissaoAcessibilidade = FecharNoX.temPermissao
     @Published var fecharNoX: Bool {
         didSet { UserDefaults.standard.set(fecharNoX, forKey: "fecharNoX"); aplicarFecharNoX() }
@@ -57,21 +64,55 @@ final class Estado: ObservableObject {
     private let fechador = FecharNoX()
     private var timer: Timer?
     private var voltas = 0
+    private var modoJogo: ModoJogo?
+    private var relogioJogo: Timer?
 
     init() {
         fecharNoX = UserDefaults.standard.bool(forKey: "fecharNoX")
         _ = medidorCPU.ler()
         atualizar()
         aplicarFecharNoX()
+        modoJogo = ModoJogo { [weak self] in Task { @MainActor in self?.conferirModoJogo() } }
+        conferirModoJogo()
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.atualizar() }
         }
     }
 
+    /// Liga ou desliga o cronômetro conforme o Modo de Jogo.
+    func conferirModoJogo() {
+        let ligado = modoJogo?.ligado ?? false
+        if ligado, jogoDesde == nil {
+            jogoDesde = Date()
+            agora = Date()
+            // Enquanto joga, a barra atualiza a cada segundo para o cronômetro andar certinho.
+            relogioJogo = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+                Task { @MainActor in self?.agora = Date() }
+            }
+        } else if !ligado, let inicio = jogoDesde {
+            let duracao = Date().timeIntervalSince(inicio)
+            ultimaPartida = duracao
+            UserDefaults.standard.set(duracao, forKey: "ultimaPartida")
+            jogoDesde = nil
+            relogioJogo?.invalidate()
+            relogioJogo = nil
+        }
+    }
+
+    /// Sistema sobrecarregado: CPU muito quente ou quase toda ocupada.
+    var sobrecarregado: Bool { (cpuTemp ?? 0) >= 85 || cpuUso >= 90 }
+
     /// Na barra: blocos com rótulo pequeno em cima e número embaixo, mais a bateria colorida.
     var textoBarra: Image {
         let temp = cpuTemp.map { "\(Int($0.rounded()))°" } ?? "--°"
-        let blocos = [
+        var blocos: [IconeBarra.Bloco] = []
+        if let inicio = jogoDesde {
+            blocos.append(IconeBarra.Bloco(
+                simbolo: sobrecarregado ? "exclamationmark.triangle.fill" : "gamecontroller.fill",
+                nome: "GAME", valor: textoCronometro(agora.timeIntervalSince(inicio)),
+                cor: sobrecarregado ? .systemRed : .systemOrange))
+        }
+        blocos += [
             IconeBarra.Bloco(simbolo: "thermometer.medium", nome: "TEMP", valor: temp),
             IconeBarra.Bloco(simbolo: "cpu", nome: "CPU", valor: "\(Int(cpuUso.rounded()))%"),
             IconeBarra.Bloco(simbolo: "memorychip", nome: "RAM", valor: "\(Int(memoria.percentual.rounded()))%"),
@@ -86,6 +127,7 @@ final class Estado: ObservableObject {
         pressao = Memoria.pressao()
         bateria = Bateria.ler()
         bateriaTemp = termometro.bateria
+        conferirModoJogo()   // garantia, caso algum aviso do macOS se perca
         // Espaço em disco muda devagar: lê a cada 30 s.
         if voltas % 15 == 0 { discos = Disco.ler() }
         voltas += 1
