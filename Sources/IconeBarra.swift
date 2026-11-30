@@ -12,7 +12,7 @@ enum IconeBarra {
     private static let fonteNome = NSFont.systemFont(ofSize: 7.5, weight: .semibold)
     private static let fonteValor = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .bold)
     private static let espacoIcone: CGFloat = 1.5   // entre o ícone e o nome
-    private static let espacoEntre: CGFloat = 9     // entre um bloco e outro
+    private static let espacoEntre: CGFloat = 4     // entre um bloco e outro
     private static let altura: CGFloat = 22
 
     /// Ajustes finos feitos à mão na página de ajuste (em pontos; x para a direita, y para cima).
