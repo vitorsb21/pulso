@@ -15,7 +15,7 @@ enum IconeBarra {
     private static let fonteNome = NSFont.systemFont(ofSize: 7.5, weight: .semibold)
     private static let fonteValor = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .bold)
     private static let espacoIcone: CGFloat = 1.5   // entre o ícone e o nome
-    private static let espacoEntre: CGFloat = 4     // entre um bloco e outro
+    private static let espacoEntre: CGFloat = 11.5  // vão visível entre um bloco e outro (de tinta a tinta)
     private static let altura: CGFloat = 22
 
     /// Ajustes finos feitos à mão na página de ajuste (em pontos; x para a direita, y para cima).
@@ -42,17 +42,27 @@ enum IconeBarra {
     static func imagem(blocos: [Bloco], bateria: Bateria?) -> NSImage {
         // Mede cada bloco: largura do nome, do número e do ícone. O bloco é simétrico em volta do
         // centro do nome, com espaço para o ícone dos dois lados, para nada ficar torto.
-        struct Medida { let nome: CGRect; let valor: CGRect; let icone: CGSize; let largura: CGFloat }
+        // Cada bloco é desenhado em volta de um "centro" (o meio do nome). Aqui medimos até onde a
+        // tinta vai para a esquerda (esq) e para a direita (dir) desse centro, contando ícone, nome,
+        // número e os ajustes à mão. Assim o vão entre blocos é igual de verdade, seja qual for o ícone.
+        struct Medida { let nome: CGRect; let valor: CGRect; let icone: CGSize; let aj: Ajuste
+                        let esq: CGFloat; let dir: CGFloat }
         let medidas: [Medida] = blocos.map { b in
             let n = tinta(linha(b.nome, fonteNome, .white))
             let v = tinta(linha(b.valor, fonteValor, .white))
             let i = simbolo(b.simbolo, cor: .white)?.size ?? .zero
-            let larguraRotulo = n.width + 2 * (i.width + espacoIcone)
-            return Medida(nome: n, valor: v, icone: i, largura: ceil(max(larguraRotulo, v.width)))
+            // Blocos sem ajuste feito à mão (ex.: GAME): número centralizado sob ícone + nome juntos,
+            // e o ícone meio ponto acima, como nos outros.
+            let aj = ajustes[b.nome] ?? Ajuste(icone: CGVector(dx: 0, dy: 0.5),
+                                               numero: CGVector(dx: -(i.width + espacoIcone) / 2, dy: 0.25))
+            let esq = min(-n.width / 2 - espacoIcone - i.width + aj.icone.dx,
+                          -n.width / 2 + aj.nome.dx, -v.width / 2 + aj.numero.dx)
+            let dir = max(n.width / 2 + aj.nome.dx, v.width / 2 + aj.numero.dx)
+            return Medida(nome: n, valor: v, icone: i, aj: aj, esq: esq, dir: dir)
         }
         let iconeBat = bateria.map { IconeBateria.imagem(nivel: $0.nivel, carregando: $0.carregando) }
-        let largura = medidas.reduce(0) { $0 + $1.largura } + espacoEntre * CGFloat(max(blocos.count - 1, 0))
-            + (iconeBat.map { $0.size.width + espacoEntre } ?? 0)
+        let largura = ceil(medidas.reduce(0) { $0 + $1.dir - $1.esq } + espacoEntre * CGFloat(max(blocos.count - 1, 0))
+            + (iconeBat.map { $0.size.width + espacoEntre + 0.8 } ?? 0))
 
         let img = NSImage(size: NSSize(width: max(largura, 1), height: altura), flipped: false) { _ in
             let cor = NSColor.labelColor
@@ -65,8 +75,8 @@ enum IconeBarra {
             var x: CGFloat = 0
             for (i, b) in blocos.enumerated() {
                 let m = medidas[i]
-                let centro = x + m.largura / 2
-                let aj = ajustes[b.nome] ?? Ajuste()
+                let centro = x - m.esq
+                let aj = m.aj
 
                 // Nome centralizado pelo desenho das letras
                 let corN = b.cor ?? corNome
@@ -88,10 +98,11 @@ enum IconeBarra {
                 ctx.textPosition = CGPoint(x: centro - m.valor.midX + aj.numero.dx, y: baseValor + aj.numero.dy)
                 CTLineDraw(lValor, ctx)
 
-                x += m.largura + espacoEntre
+                x = centro + m.dir + espacoEntre
             }
             if let iconeBat {
-                iconeBat.draw(in: NSRect(x: x, y: (altura - iconeBat.size.height) / 2,
+                // +0,8: os símbolos dos blocos têm uma folguinha transparente que a bateria não tem
+                iconeBat.draw(in: NSRect(x: x + 0.8, y: (altura - iconeBat.size.height) / 2,
                                          width: iconeBat.size.width, height: iconeBat.size.height))
             }
             return true

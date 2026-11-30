@@ -8,15 +8,22 @@ struct PulsoApp: App {
 
     var body: some Scene {
         // Janela que abre quando você abre o app (e de novo a cada duplo clique no Pulso).
+        // Dá para diminuir a altura arrastando a borda; o que não couber rola com o trackpad.
         Window("Pulso", id: "painel") {
-            Painel()
-                .environmentObject(estado)
-                .onAppear { NSApp.activate(ignoringOtherApps: true); Delegado.talvezTirarFoto() }
+            ScrollView {
+                Painel()
+                    .environmentObject(estado)
+            }
+            .scrollIndicators(.never)   // a barra de rolagem roubaria espaço e deixaria o painel torto
+            .frame(width: 320)
+            .frame(minHeight: 220, idealHeight: 820)
+            .onAppear { NSApp.activate(ignoringOtherApps: true); Delegado.talvezTirarFoto() }
         }
-        .windowResizability(.contentSize)
+        .defaultSize(width: 320, height: 820)
+        .windowResizability(.contentMinSize)
 
         MenuBarExtra {
-            Painel().environmentObject(estado)
+            Painel().environmentObject(estado).aberturaSuave()
         } label: {
             estado.textoBarra
         }
@@ -53,6 +60,44 @@ final class Estado: ObservableObject {
         let v = UserDefaults.standard.double(forKey: "ultimaPartida"); return v > 0 ? v : nil
     }()
     @Published var agora = Date()
+
+    // MARK: Ajustes do que aparece (engrenagem do painel)
+    @Published var mostrandoAjustes = false
+    /// Itens escondidos na barra de menus e no painel (guardados entre aberturas do app).
+    @Published var ocultosBarra: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "ocultosBarra") ?? []) {
+        didSet { UserDefaults.standard.set(Array(ocultosBarra), forKey: "ocultosBarra") }
+    }
+    @Published var ocultosPainel: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "ocultosPainel") ?? []) {
+        didSet { UserDefaults.standard.set(Array(ocultosPainel), forKey: "ocultosPainel") }
+    }
+
+    struct Item { let chave: String; let nome: String; let icone: String }
+    static let itensBarra = [
+        Item(chave: "game", nome: "Game Mode timer", icone: "gamecontroller.fill"),
+        Item(chave: "temp", nome: "CPU temperature", icone: "thermometer.medium"),
+        Item(chave: "cpu", nome: "CPU usage", icone: "cpu"),
+        Item(chave: "ram", nome: "RAM usage", icone: "memorychip"),
+        Item(chave: "battery", nome: "Battery", icone: "battery.100"),
+    ]
+    static let itensPainel = [
+        Item(chave: "temps", nome: "Temperatures", icone: "thermometer.medium"),
+        Item(chave: "usage", nome: "Usage", icone: "chart.bar.fill"),
+        Item(chave: "game", nome: "Game Mode", icone: "gamecontroller.fill"),
+        Item(chave: "memory", nome: "Memory", icone: "memorychip"),
+        Item(chave: "storage", nome: "Storage", icone: "internaldrive"),
+        Item(chave: "battery", nome: "Battery", icone: "battery.100"),
+    ]
+
+    func barra(_ chave: String) -> Bool { !ocultosBarra.contains(chave) }
+    func painel(_ chave: String) -> Bool { !ocultosPainel.contains(chave) }
+    func ligaBarra(_ chave: String) -> Binding<Bool> {
+        Binding(get: { self.barra(chave) },
+                set: { if $0 { self.ocultosBarra.remove(chave) } else { self.ocultosBarra.insert(chave) } })
+    }
+    func ligaPainel(_ chave: String) -> Binding<Bool> {
+        Binding(get: { self.painel(chave) },
+                set: { if $0 { self.ocultosPainel.remove(chave) } else { self.ocultosPainel.insert(chave) } })
+    }
     @Published var permissaoAcessibilidade = FecharNoX.temPermissao
     @Published var fecharNoX: Bool {
         didSet { UserDefaults.standard.set(fecharNoX, forKey: "fecharNoX"); aplicarFecharNoX() }
@@ -69,6 +114,8 @@ final class Estado: ObservableObject {
 
     init() {
         fecharNoX = UserDefaults.standard.bool(forKey: "fecharNoX")
+        // Só para desenvolvimento: PULSO_AJUSTES=1 abre direto na página de ajustes (para a foto).
+        mostrandoAjustes = ProcessInfo.processInfo.environment["PULSO_AJUSTES"] != nil
         _ = medidorCPU.ler()
         atualizar()
         aplicarFecharNoX()
@@ -106,18 +153,21 @@ final class Estado: ObservableObject {
     var textoBarra: Image {
         let temp = cpuTemp.map { "\(Int($0.rounded()))°" } ?? "--°"
         var blocos: [IconeBarra.Bloco] = []
-        if let inicio = jogoDesde {
+        if let inicio = jogoDesde, barra("game") {
             blocos.append(IconeBarra.Bloco(
                 simbolo: sobrecarregado ? "exclamationmark.triangle.fill" : "gamecontroller.fill",
                 nome: "GAME", valor: textoCronometro(agora.timeIntervalSince(inicio)),
                 cor: sobrecarregado ? .systemRed : .systemOrange))
         }
-        blocos += [
-            IconeBarra.Bloco(simbolo: "thermometer.medium", nome: "TEMP", valor: temp),
-            IconeBarra.Bloco(simbolo: "cpu", nome: "CPU", valor: "\(Int(cpuUso.rounded()))%"),
-            IconeBarra.Bloco(simbolo: "memorychip", nome: "RAM", valor: "\(Int(memoria.percentual.rounded()))%"),
-        ]
-        return Image(nsImage: IconeBarra.imagem(blocos: blocos, bateria: bateria))
+        if barra("temp") { blocos.append(IconeBarra.Bloco(simbolo: "thermometer.medium", nome: "TEMP", valor: temp)) }
+        if barra("cpu") { blocos.append(IconeBarra.Bloco(simbolo: "cpu", nome: "CPU", valor: "\(Int(cpuUso.rounded()))%")) }
+        if barra("ram") {
+            blocos.append(IconeBarra.Bloco(simbolo: "memorychip", nome: "RAM", valor: "\(Int(memoria.percentual.rounded()))%"))
+        }
+        let bat = barra("battery") ? bateria : nil
+        // Tudo desligado: mostra só o ícone do Pulso, para ainda dar para clicar e abrir o painel.
+        if blocos.isEmpty && bat == nil { return Image(systemName: "waveform.path.ecg") }
+        return Image(nsImage: IconeBarra.imagem(blocos: blocos, bateria: bat))
     }
 
     func atualizar() {
