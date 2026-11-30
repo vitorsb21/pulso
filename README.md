@@ -8,6 +8,10 @@
 Plus one handy extra: quit apps when you click the red X.</p>
 
 <p align="center">
+  <a href="https://pulsoapp.pages.dev">Website</a> · <a href="../../releases/latest">Download</a> · <a href="https://ko-fi.com/vitorsb">Buy me a coffee ☕</a>
+</p>
+
+<p align="center">
   <img src="docs/panel.png" width="320" alt="Pulso panel">
 </p>
 
@@ -61,6 +65,12 @@ The app icon is drawn in code: `swiftc Ferramentas/gerar-icone.swift -o /tmp/ger
 - Game Mode is detected through the system notification `com.apple.system.game_mode_status_changed` (not an official Apple API).
 - "Quit with the red X" watches for clicks on window close buttons through the Accessibility API, then quits the app if it has no windows left.
 
+## Support
+
+Pulso is free. If it makes your day a little easier, you can [buy me a coffee on Ko-fi](https://ko-fi.com/vitorsb) ☕
+
 ## License
 
-[MIT](LICENSE)
+Copyright © 2026 Vitor Baltazar.
+
+Pulso is free software, released under the [GNU General Public License v3.0](LICENSE) starting with version 1.8. You can use, study, share and change it, but any copy or modified version you distribute must also be released under the GPL-3.0, with its source code. Versions 1.0 to 1.7 were released under the MIT License.

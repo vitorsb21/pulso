@@ -4,3 +4,13 @@ Pulso.app/
 Recursos/opcoes-de-logo.png
 *.dmg
 build/
+video-reddit/
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
+.wrangler/
+Pulso-video-reddit.mp4

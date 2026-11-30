@@ -157,6 +157,15 @@ struct Painel: View {
                 Label("Quit Pulso", systemImage: "power").frame(maxWidth: .infinity)
             }
             .controlSize(.large)
+
+            // Café: só abre o navegador quando a pessoa clica (o Pulso não acessa a internet)
+            Link(destination: URL(string: "https://ko-fi.com/vitorsb")!) {
+                Label("Enjoying Pulso? Buy me a coffee", systemImage: "cup.and.saucer.fill")
+                    .font(.caption)
+                    .frame(maxWidth: .infinity)
+            }
+            .foregroundStyle(.secondary)
+            .help("Opens ko-fi.com/vitorsb in your browser")
         }
         .padding(14)
         .frame(width: 320)
