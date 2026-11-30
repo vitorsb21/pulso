@@ -27,9 +27,9 @@ Pulso doesn't record your screen, doesn't touch your audio, and doesn't connect 
 
 ## Install
 
-1. Download `Pulso.zip` from the [latest release](../../releases/latest) and unzip it.
-2. Move `Pulso.app` to your Applications folder.
-3. Pulso isn't signed with a paid Apple Developer ID, so macOS blocks it the first time. Open it once, click **Done**, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Pulso.
+1. Download `Pulso.dmg` from the [latest release](../../releases/latest) and open it.
+2. Drag Pulso to the Applications folder.
+3. Pulso isn't signed with a paid Apple Developer ID, so macOS blocks it the first time. Open it once, click **Done**, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Pulso. The installer window shows these steps too.
 
 To use **Quit apps with the red X**, turn it on in the panel, click **Grant Accessibility access…** and turn Pulso on in the list.
 
@@ -43,6 +43,8 @@ cd pulso
 ./build.sh
 open Pulso.app
 ```
+
+To make the installer (`Pulso.dmg`, with the drag-to-Applications window), run `./empacotar.sh`.
 
 If a code signing certificate named `Pulso Local Signing` is in your keychain, `build.sh` signs with it, so macOS keeps the Accessibility permission between builds. Otherwise it signs ad-hoc.
 
