@@ -61,6 +61,28 @@ struct Painel: View {
             .padding(10)
             .background(Fundo())
 
+            // Disco
+            if !e.discos.isEmpty {
+                Titulo("Storage")
+                VStack(spacing: 9) {
+                    ForEach(e.discos) { d in
+                        VStack(spacing: 4) {
+                            HStack {
+                                Label(d.nome, systemImage: d.id == e.discos.first?.id ? "internaldrive" : "externaldrive")
+                                    .lineLimit(1)
+                                Spacer()
+                                Text("\(gb(d.livreGB)) free of \(gb(d.totalGB))")
+                                    .monospacedDigit().foregroundStyle(.secondary)
+                            }
+                            BarraFina(valor: d.usadoPercentual / 100, cor: corDisco(d.usadoPercentual))
+                        }
+                    }
+                }
+                .font(.callout)
+                .padding(10)
+                .background(Fundo())
+            }
+
             // Bateria
             if let b = e.bateria {
                 Titulo("Battery")
@@ -122,6 +144,12 @@ struct Painel: View {
     private func corTemp(_ t: Double?) -> Color {
         guard let t else { return .primary }
         return t >= 85 ? .red : t >= 70 ? .orange : .primary
+    }
+
+    private func corDisco(_ p: Double) -> Color { p >= 90 ? .red : p >= 80 ? .orange : .teal }
+
+    private func gb(_ v: Double) -> String {
+        v >= 1000 ? String(format: "%.2f TB", v / 1000) : String(format: "%.0f GB", v)
     }
 
     private func horas(_ m: Int) -> String { m >= 60 ? "\(m / 60) h \(m % 60) min" : "\(m) min" }

@@ -45,6 +45,7 @@ final class Estado: ObservableObject {
     @Published var bateria: Bateria?
     @Published var bateriaTemp: Double?
     @Published var pressao = 1
+    @Published var discos: [Disco] = []
     @Published var permissaoAcessibilidade = FecharNoX.temPermissao
     @Published var fecharNoX: Bool {
         didSet { UserDefaults.standard.set(fecharNoX, forKey: "fecharNoX"); aplicarFecharNoX() }
@@ -55,6 +56,7 @@ final class Estado: ObservableObject {
     private let medidorCPU = MedidorCPU()
     private let fechador = FecharNoX()
     private var timer: Timer?
+    private var voltas = 0
 
     init() {
         fecharNoX = UserDefaults.standard.bool(forKey: "fecharNoX")
@@ -84,6 +86,9 @@ final class Estado: ObservableObject {
         pressao = Memoria.pressao()
         bateria = Bateria.ler()
         bateriaTemp = termometro.bateria
+        // Espaço em disco muda devagar: lê a cada 30 s.
+        if voltas % 15 == 0 { discos = Disco.ler() }
+        voltas += 1
         let p = FecharNoX.temPermissao
         if p != permissaoAcessibilidade { permissaoAcessibilidade = p; aplicarFecharNoX() }
     }

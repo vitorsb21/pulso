@@ -14,7 +14,7 @@ Plus one handy extra: quit apps when you click the red X.</p>
 ## Features
 
 - **Menu bar readout:** CPU temperature, CPU usage and RAM usage in small labeled blocks, plus a battery icon that shows the percentage and changes color (green above 50%, yellow from 21% to 50%, red at 20% and below).
-- **Panel:** temperature cards for the CPU and battery, usage bars, memory pressure (Normal, Warning, Critical), battery state, cycle count and health, and system uptime.
+- **Panel:** temperature cards for the CPU and battery, usage bars, memory pressure (Normal, Warning, Critical), free disk space for your Mac's drive and any external drives (the bar turns orange above 80% full and red above 90%), battery state, cycle count and health, and system uptime.
 - **Quit apps with the red X:** when you close an app's last window, Pulso quits the app, like on Windows. Finder is never quit, and an app that is asking "Save changes?" stays open. It also works with apps that draw their own window buttons, like Steam. This option is off by default and needs Accessibility permission.
 - **Open at login.**
 
@@ -51,7 +51,7 @@ The app icon is drawn in code: `swiftc Ferramentas/gerar-icone.swift -o /tmp/ger
 ## How it works
 
 - Temperatures come from the Apple Silicon sensor hub (IOHIDEventSystem). That's a private macOS API, which is why Pulso can't be on the Mac App Store.
-- CPU usage comes from `host_processor_info`, memory from `host_statistics64` (the same formula as Activity Monitor), and the battery from IOKit power sources.
+- CPU usage comes from `host_processor_info`, memory from `host_statistics64` (the same formula as Activity Monitor), the battery from IOKit power sources, and free disk space from the same "available" number Finder shows.
 - "Quit with the red X" watches for clicks on window close buttons through the Accessibility API, then quits the app if it has no windows left.
 
 ## License

@@ -205,3 +205,36 @@ func tempoLigado() -> String {
     if h > 0 { return "\(h) h \(m) min" }
     return "\(m) min"
 }
+
+// MARK: - Disco
+
+struct Disco: Identifiable {
+    var id: String { nome }
+    var nome: String
+    var livreGB: Double
+    var totalGB: Double
+    var usadoPercentual: Double { totalGB == 0 ? 0 : (totalGB - livreGB) / totalGB * 100 }
+
+    /// O disco do Mac e os discos externos conectados. Conta em GB de 1000 MB, como o Finder.
+    static func ler() -> [Disco] {
+        let chaves: [URLResourceKey] = [.volumeNameKey, .volumeTotalCapacityKey,
+                                        .volumeAvailableCapacityForImportantUsageKey,
+                                        .volumeAvailableCapacityKey, .volumeIsBrowsableKey]
+        let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: chaves,
+                                                         options: [.skipHiddenVolumes]) ?? []
+        var discos: [Disco] = []
+        for url in urls {
+            guard let v = try? url.resourceValues(forKeys: Set(chaves)),
+                  v.volumeIsBrowsable ?? true,
+                  let total = v.volumeTotalCapacity, total > 0 else { continue }
+            // O disco do Mac aparece como "/"; os outros ficam em /Volumes.
+            guard url.path == "/" || url.path.hasPrefix("/Volumes/") else { continue }
+            let livre = v.volumeAvailableCapacityForImportantUsage.map { Double($0) }
+                ?? Double(v.volumeAvailableCapacity ?? 0)
+            let d = Disco(nome: v.volumeName ?? url.lastPathComponent,
+                          livreGB: livre / 1e9, totalGB: Double(total) / 1e9)
+            if url.path == "/" { discos.insert(d, at: 0) } else { discos.append(d) }
+        }
+        return discos
+    }
+}
